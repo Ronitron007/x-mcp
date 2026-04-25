@@ -1,0 +1,24 @@
+{
+  "name": "x-research-mcp",
+  "owner": {
+    "name": "rohan"
+  },
+  "metadata": {
+    "description": "X (Twitter) read-only research tools — wraps mrdulasolutions/Xurl-MCP plus an x-research skill that scopes the agent to read-only workflows."
+  },
+  "plugins": [
+    {
+      "name": "x-twitter",
+      "source": {
+        "source": "github",
+        "repo": "mrdulasolutions/Xurl-MCP"
+      },
+      "description": "Wraps xurl (official X CLI) as MCP tools. Provides 49 tools across X API v2. Auth handled by xurl (use Bearer-only for read-only research)."
+    },
+    {
+      "name": "x-research",
+      "source": "./plugins/x-research",
+      "description": "Research-mode skill for X — scopes agent to read-only X workflows: trends, sentiment, source credibility."
+    }
+  ]
+}

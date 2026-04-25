@@ -5,3 +5,7 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Cloned upstream — re-clone via setup.sh
+Xurl-MCP/
+
