@@ -82,6 +82,7 @@ x-mcp/
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
+    "dotenv": "^16.4.0",
     "twitter-api-v2": "^1.18.0",
     "zod": "^3.23.0"
   },
@@ -1290,9 +1291,18 @@ Expected: clean tree.
 
 ```ts
 #!/usr/bin/env node
+import { config as loadEnv } from "dotenv";
+import { fileURLToPath } from "url";
+import path from "path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+
+// Load .env from the project root regardless of cwd (Claude Code spawns
+// MCP servers from arbitrary directories, so cwd-relative loading fails).
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+loadEnv({ path: path.join(__dirname, "..", ".env") });
 
 import { searchRecent, searchRecentSchema } from "./tools/searchRecent.js";
 import { getUser, getUserSchema } from "./tools/getUser.js";
@@ -1445,15 +1455,22 @@ npm install
 npm run build
 ```
 
-### 3. Add to Claude Code
+### 3. Set up `.env`
 
 ```bash
-claude mcp add x \
-  -e X_BEARER_TOKEN=YOUR_TOKEN_HERE \
-  -- node /absolute/path/to/x-mcp/dist/index.js
+cp .env.example .env
+# Edit .env, paste your Bearer Token after X_BEARER_TOKEN=
 ```
 
-Verify: `claude mcp list` should show `x` as connected.
+`.env` is gitignored. `dist/index.js` loads it via `dotenv` from the project root, so the token works regardless of where the server is spawned from.
+
+### 4. Add to Claude Code
+
+```bash
+claude mcp add x -- node /absolute/path/to/x-mcp/dist/index.js
+```
+
+No `-e` flag needed — token comes from `.env`. Verify: `claude mcp list` should show `x` as connected.
 
 ## Development
 
@@ -1521,7 +1538,7 @@ MIT
 4. Update README tool table.
 
 ## Debugging
-- Auth fails → check `X_BEARER_TOKEN` in `.env` or the env passed to `claude mcp add`.
+- Auth fails → check `X_BEARER_TOKEN` in `.env` (project root). `dotenv` loads it from there regardless of cwd.
 - Rate limited → look at `_meta.rate_limit_reset` in last response.
 - Endpoint 403 on PAYG tier → that endpoint may need a higher tier or different auth; check current X docs at https://docs.x.com.
 ```
@@ -1541,7 +1558,7 @@ git commit -m "docs: README + CLAUDE.md"
 - [ ] **Step 5: Push branch + open PR**
 
 ```bash
-gh repo create rohanmalik99/x-mcp --public --source=. --remote=origin --push
+gh repo create Ronitron007/x-mcp --public --source=. --remote=origin --push
 gh pr create --title "Initial X MCP — 5 read-only research tools" --body "$(cat <<'EOF'
 ## Summary
 - Read-only MCP server wrapping X API v2 + v1.1 trends
