@@ -14,6 +14,7 @@ Distributed as a single Claude Code marketplace at `./marketplace/`.
 - The community `mrdulasolutions/Xurl-MCP` wrapper exposes the full API surface (incl. writes); we constrain it to read-only via:
   - **App-only Bearer auth** in `xurl` — write endpoints fail at the API layer
   - **The `x-research` skill** — tells the agent which tools to call, which to avoid
+- We **vendor** the upstream wrapper into `marketplace/plugins/x-twitter/` and add a small `run.sh` that resolves `node`/`xurl` paths reliably under Cowork's local MCP bridge (which spawns processes from a non-interactive shell that doesn't source `~/.zshrc`).
 
 ## Install (Claude Code, local)
 
@@ -51,24 +52,33 @@ Two paths depending on your Cowork environment:
 
 User-scope plugins follow the user. After running `./setup.sh` above, both plugins are available in any Cowork session on this machine. Nothing extra to do.
 
-### B) Claude.ai Cowork sessions (web sandbox)
+### B) Cowork running on this machine (local MCP bridge)
 
-Cowork web sandboxes are ephemeral and don't have `xurl` installed. Two sub-options:
+If Cowork's MCP bridge runs on your machine (the most common setup — Cowork ships your MCP server's stdio over the bridge), upload both plugins:
 
-**Option B1 — Plugin upload (full plugin):**
-1. Zip the plugin: `cd marketplace/plugins/x-research && zip -r /tmp/x-research.plugin .`
-2. Upload `/tmp/x-research.plugin` via the Cowork plugin UI
-3. *Inside the Cowork session*, before any tool call:
-   ```bash
-   npm install -g @xdevplatform/xurl
-   xurl auth app --bearer-token YOUR_BEARER_TOKEN
-   ```
-4. The skill triggers on research prompts and the agent uses the existing `x-twitter` MCP tools (which need to be installed in Cowork separately — see `mrdulasolutions/Xurl-MCP` README for Cowork install).
+1. **Pre-built plugin files** are at `dist/x-twitter.plugin` and `dist/x-research.plugin` (regenerate via `./scripts/package.sh` after edits)
+2. Upload `x-twitter.plugin` first (registers the MCP), then `x-research.plugin`
+3. The bundled `run.sh` auto-resolves `node` and `xurl` paths — no manual config edit needed
+4. xurl Bearer auth state at `~/.xurl` (already set up via `xurl auth app --bearer-token`) is read by the wrapper
 
-**Option B2 — Skill-only (lighter):**
-Just upload `skills/x-research/SKILL.md` to Cowork as a skill. The skill describes the workflow but the agent will use Bash + `xurl` directly rather than via MCP. Workable but less ergonomic.
+If the MCP still doesn't connect after upload: that means Cowork is launching node/xurl somewhere `run.sh` doesn't expect. Edit the connector config in Cowork to set absolute paths:
+- `Command`: `/Users/<you>/.nvm/versions/node/<version>/bin/node`
+- `XURL_PATH`: `/Users/<you>/.nvm/versions/node/<version>/bin/xurl`
 
-Recommended: **B1** if you'll do this often; **B2** for one-off use.
+### C) Claude.ai Cowork sessions (remote web sandbox)
+
+Remote sandboxes don't see your local `xurl`/`~/.xurl`. Inside the Cowork session bash:
+
+```bash
+npm install -g @xdevplatform/xurl
+xurl auth app --bearer-token YOUR_BEARER_TOKEN
+```
+
+Then upload `x-twitter.plugin` + `x-research.plugin`. Auth state may not persist between sessions — re-auth as needed.
+
+### D) Skill-only (no MCP)
+
+Upload only `skills/x-research/SKILL.md` (or `dist/x-research.plugin`). The agent uses Bash + `xurl` directly instead of MCP. Workable for one-offs.
 
 ## Bearer token
 
@@ -102,13 +112,24 @@ With Bearer-only `xurl` auth, all 35+ write tools (`x_post`, `x_like`, `x_follow
 ```
 x-mcp/
 ├── README.md                                # this file
-├── setup.sh                                 # one-shot installer
+├── setup.sh                                 # one-shot local installer
+├── scripts/package.sh                       # regenerates dist/*.plugin
+├── dist/                                    # gitignored — built .plugin files for Cowork upload
+│   ├── x-twitter.plugin
+│   └── x-research.plugin
 ├── marketplace/                             # claude plugin marketplace add ./marketplace
 │   ├── .claude-plugin/marketplace.json      # lists both plugins
-│   └── plugins/x-research/                  # the research-mode skill plugin
-│       ├── .claude-plugin/plugin.json
-│       └── skills/x-research/SKILL.md
-├── skills/x-research/SKILL.md               # source of truth — copied into marketplace at packaging
+│   └── plugins/
+│       ├── x-twitter/                       # vendored Xurl-MCP + run.sh wrapper
+│       │   ├── .claude-plugin/plugin.json
+│       │   ├── .mcp.json                    # points at run.sh, not bare `node`
+│       │   ├── run.sh                       # resolves node + xurl across nvm/brew/volta/asdf
+│       │   ├── servers/x-mcp-server.mjs
+│       │   └── skills/x-twitter/SKILL.md
+│       └── x-research/                      # research-mode skill plugin
+│           ├── .claude-plugin/plugin.json
+│           └── skills/x-research/SKILL.md
+├── skills/x-research/SKILL.md               # source of truth — synced into marketplace by setup.sh
 └── docs/superpowers/
     ├── specs/                               # original custom-build spec (abandoned, kept as record)
     └── plans/                               # original implementation plan (abandoned)

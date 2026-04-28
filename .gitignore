@@ -6,6 +6,6 @@ dist/
 .DS_Store
 coverage/
 
-# Cloned upstream — re-clone via setup.sh
+# Standalone clone of upstream — superseded by vendored copy in marketplace/plugins/x-twitter/
 Xurl-MCP/
 

@@ -9,11 +9,8 @@
   "plugins": [
     {
       "name": "x-twitter",
-      "source": {
-        "source": "github",
-        "repo": "mrdulasolutions/Xurl-MCP"
-      },
-      "description": "Wraps xurl (official X CLI) as MCP tools. Provides 49 tools across X API v2. Auth handled by xurl (use Bearer-only for read-only research)."
+      "source": "./plugins/x-twitter",
+      "description": "Wraps xurl (official X CLI) as MCP tools. 49 tools across X API v2. Vendored from mrdulasolutions/Xurl-MCP with a wrapper (run.sh) that resolves node + xurl paths reliably under Cowork's local MCP bridge."
     },
     {
       "name": "x-research",
