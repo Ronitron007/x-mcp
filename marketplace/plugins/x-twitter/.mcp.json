@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "x-twitter": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/run.sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/servers/x-mcp-server.mjs"],
+      "env": {
+        "HOME": "${HOME}"
+      }
+    }
+  }
+}

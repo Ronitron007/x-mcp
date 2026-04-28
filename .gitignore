@@ -5,3 +5,7 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Standalone clone of upstream — superseded by vendored copy in marketplace/plugins/x-twitter/
+Xurl-MCP/
+
