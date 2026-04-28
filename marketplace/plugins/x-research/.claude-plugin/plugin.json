@@ -1,9 +1,0 @@
-{
-  "name": "x-research",
-  "version": "0.1.0",
-  "description": "Research-mode skill for X (Twitter). Scopes the agent to read-only workflows: trends, sentiment, source credibility. Pairs with the x-twitter MCP plugin.",
-  "author": {
-    "name": "rohan"
-  },
-  "keywords": ["x", "twitter", "research", "trends", "sentiment", "read-only"]
-}

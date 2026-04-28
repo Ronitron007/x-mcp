@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Setup script for x-mcp.
-# Installs xurl, verifies Bearer auth, adds the marketplace, installs both plugins.
+# Installs xurl, verifies Bearer auth, adds the marketplace, installs the plugin.
 
 set -euo pipefail
 
@@ -38,11 +38,7 @@ else
   exit 1
 fi
 
-echo "==> Sync marketplace skill from skills/ source-of-truth"
-rm -rf "$ROOT/marketplace/plugins/x-research/skills/x-research"
-cp -r "$ROOT/skills/x-research" "$ROOT/marketplace/plugins/x-research/skills/"
-
-echo "==> Adding marketplace + installing plugins"
+echo "==> Adding marketplace + installing plugin"
 if claude plugin marketplace list 2>&1 | grep -q "x-research-mcp"; then
   echo "    Marketplace already added"
 else
@@ -50,11 +46,10 @@ else
 fi
 
 claude plugin install x-twitter@x-research-mcp 2>&1 | tail -1
-claude plugin install x-research@x-research-mcp 2>&1 | tail -1
 
 echo
 echo "Done. Verify:"
-echo "  claude plugin list | grep -E 'x-(twitter|research)'"
+echo "  claude plugin list | grep x-twitter"
 echo "  claude mcp list    | grep x-twitter"
 echo
 echo "Then ask the agent something like:"

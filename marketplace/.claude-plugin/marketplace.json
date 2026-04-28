@@ -10,12 +10,7 @@
     {
       "name": "x-twitter",
       "source": "./plugins/x-twitter",
-      "description": "Wraps xurl (official X CLI) as MCP tools. 49 tools across X API v2. Vendored from mrdulasolutions/Xurl-MCP with a wrapper (run.sh) that resolves node + xurl paths reliably under Cowork's local MCP bridge."
-    },
-    {
-      "name": "x-research",
-      "source": "./plugins/x-research",
-      "description": "Research-mode skill for X — scopes agent to read-only X workflows: trends, sentiment, source credibility."
+      "description": "X (Twitter) read-only research. Wraps xurl as MCP tools (49 endpoints across X API v2) and bundles a research-mode skill that scopes the agent to reads: trends, sentiment, source credibility. Vendored from mrdulasolutions/Xurl-MCP with a run.sh wrapper that resolves node + xurl paths reliably under Cowork's local MCP bridge."
     }
   ]
 }

@@ -1,121 +1,110 @@
 ---
 name: x-twitter
 description: >
-  This skill should be used when the user asks to "post to X", "tweet",
-  "post to my community", "check my X mentions", "search X", "look up a user on Twitter",
-  "post to Twitter", "check my timeline", "upload media to X", "bookmark a tweet",
-  "search communities", "find trending topics", "search Spaces", "create a list",
-  "create a poll", "edit a post", or any task involving their X/Twitter account or community page.
+  Research X (Twitter) for trends, news, public sentiment, and source credibility — using read-only X API tools. Use this skill whenever the user wants to know what's trending on X, search recent X/Twitter posts, look up an X user's profile or recent posts, fetch a specific tweet, judge what people are saying about a topic, gauge public sentiment on a news event, find viral posts, identify influential voices in a domain, or pull current X data into a broader research task. Trigger even when the user says "Twitter" instead of "X", or asks vague questions like "what's the chatter about Y" / "is anyone talking about Z" / "find me hot takes on W". This is a read-only research workflow — never use it to post, reply, like, follow, DM, or take any action that modifies X state.
 metadata:
-  version: "0.3.0"
+  version: "0.2.0"
 ---
 
-# X/Twitter via xurl
+# X Research
 
-This plugin wraps **xurl** (X's official CLI) as MCP tools. It covers the full X API v2
-surface: community posting, timeline, search, engagement, DMs, lists, spaces, trends,
-media upload, and raw API passthrough.
+Research X (Twitter) by fetching public posts, user profiles, and trends through this plugin's MCP server (powered by `xurl`). Pull data, then synthesize into the user's actual question — sentiment summary, trend analysis, source credibility assessment, news verification, etc.
 
-## Community Posting (Primary Use Case)
+## Available tools
 
-The user's default community ID is baked into .mcp.json as `X_COMMUNITY_ID`.
+The MCP exposes 49 tools, but for read-only research you should use only these:
 
-Use `x_community_post` for text-only community posts. For posts with images or video,
-first use `x_upload_media` to get a media_id, then use `x_community_post_with_media`.
+| Tool | When to use |
+|------|-------------|
+| `x_search` | Find recent posts about a topic. Always include `lang:en` in the query for English-only. |
+| `x_user` | Look up a profile by `@username`. Returns metrics, verified status, bio. |
+| `x_read` | Fetch one specific post by tweet ID. |
+| `x_raw_api` | Escape hatch for endpoints not covered above. Two paths matter most for research: |
+|  | • `GET /2/users/:id/tweets` — recent posts from a specific user (use after `x_user` to get the id) |
+|  | • `GET /2/trends/by/woeid/:woeid` — trending topics. WOEID `1` = worldwide, `23424977` = US, `23424975` = UK |
 
-Both support `share_with_followers` (boolean) to also post to main timeline, and
-`reply_settings` to control who can reply.
+The auth here is app-only Bearer — write tools (`x_post`, `x_like`, `x_follow`, `x_reply`, `x_repost`, `x_bookmark`, `x_dm`, `x_block`, `x_mute`, `x_unfollow`, all variants) **fail at the API layer** with this auth. You shouldn't call them. Even if a tool name sounds useful, if it mutates state, skip it.
 
-For full control over every post parameter (polls, geo, AI disclosure, super followers,
-paid partnership, etc.), use `x_post_advanced`.
+## Why this matters
 
-**Important**: X's "Operation Kill the Bots" (Feb 2026) blocks programmatic replies
-and cold quote tweets with 403 errors. Direct posts and community posts still work.
+The agent has no X user account. The Bearer token gives it permission to *read* public data, nothing else. That's a feature — it means the agent literally cannot accidentally tweet from someone's account, like a controversial post, or follow somebody. Lean into the constraint: the value is in *understanding* what's on X, not participating.
 
-## Available MCP Tools (49 total)
+## Workflow
 
-### Community
-- `x_community_post` — Post text to community (with share_with_followers, reply_settings)
-- `x_community_post_with_media` — Post text + media to community
-- `x_community_lookup` — Look up a community by ID (name, description, member count)
-- `x_community_search` — Search for communities by keyword
+### 1. Sharpen the question
 
-### Posting & Replies
-- `x_post` — Post to main timeline
-- `x_reply` — Reply to a tweet
-- `x_quote` — Quote tweet
-- `x_post_advanced` — Full-parameter post (polls, geo, reply_settings, super followers, AI flag, paid partnership, community_id, media, etc.)
-- `x_edit_post` — Edit an existing post
-- `x_delete_tweet` — Delete a tweet
+Before fetching, restate what the user is actually asking. "What's trending about AI" is different from "what's the negative sentiment about a specific AI launch" — they need different searches. If genuinely ambiguous, ask one clarifying question. If reasonable to infer, infer and proceed.
 
-### Reading
-- `x_read` — Read a specific tweet by ID
-- `x_timeline` — Home timeline
-- `x_mentions` — Your @mentions
-- `x_search` — Search recent tweets (7-day window, supports operators)
+### 2. Pick the right tool
 
-### Engagement
-- `x_like` / `x_unlike` — Like or unlike
-- `x_repost` / `x_unrepost` — Repost or undo
-- `x_bookmark` / `x_unbookmark` — Manage bookmarks
-- `x_bookmarks` — List bookmarks
-- `x_likes` — List your likes
+| User wants… | Tool |
+|---|---|
+| What's hot right now on X | `x_raw_api` with `/2/trends/by/woeid/1` (or US/UK as appropriate) |
+| Recent chatter on a topic | `x_search` with operators (see below) |
+| Who is @someone, are they credible | `x_user` |
+| What has @someone been posting | `x_user` first → then `x_raw_api` with `/2/users/:id/tweets` |
+| Details on a specific post | `x_read` |
+| Reactions to a specific post | `x_search` with `conversation_id:<post_id>` |
 
-### Users & Social Graph
-- `x_whoami` — Your profile
-- `x_user` — Look up any user by @username
-- `x_follow` / `x_unfollow` — Follow or unfollow
-- `x_block` / `x_unblock` — Block or unblock
-- `x_mute` / `x_unmute` — Mute or unmute
-- `x_followers` — List your followers
-- `x_following` — List who you follow
+### 3. Use search operators
 
-### Direct Messages
-- `x_dm` — Send a DM
-- `x_dms` — List recent DMs
+X's search operators are powerful. Common ones for research:
 
-### Lists
-- `x_list_create` — Create a new list
-- `x_list_lookup` — Look up a list by ID
-- `x_list_members` — Get list members
-- `x_list_add_member` — Add a user to a list
-- `x_list_tweets` — Get tweets from a list
-- `x_my_lists` — Get your owned lists
+- `lang:en` — **always include this**, English-only research
+- `from:username` — posts from a specific user
+- `to:username` — replies to a specific user
+- `-is:retweet` — exclude retweets (almost always useful — RTs duplicate signal)
+- `-is:reply` — exclude replies (use when you want top-level posts only)
+- `has:links` — posts with URLs (good for finding articles being shared)
+- `has:media` — posts with images/video
+- `min_faves:100` — minimum likes (filter for traction)
+- `min_retweets:50` — minimum retweets
+- `since:2026-04-20 until:2026-04-26` — date range (last 7 days only on the search endpoint)
+- `(term1 OR term2)` — boolean OR
+- `"exact phrase"` — exact match
 
-### Spaces
-- `x_spaces_search` — Search for live/scheduled Spaces
-- `x_space_lookup` — Look up a Space by ID
+Example queries:
+- Recent influential takes on a launch: `"product name" lang:en -is:retweet min_faves:50`
+- Reactions to a news event: `"event keywords" lang:en -is:retweet since:2026-04-25`
+- Critical voices: `"X policy" lang:en (bad OR terrible OR concerning) -is:retweet`
 
-### Trends
-- `x_trends` — Get trending topics (by location WOEID)
-- `x_trend_locations` — List locations with trend data
+### 4. Judge what you read
 
-### Media
-- `x_upload_media` — Upload image/video, returns media_id
+Volume is a weak signal — bots and rage-engagement inflate counts. Look at:
 
-### Webhook
-- `x_webhook_start` — Start a webhook listener (uses ngrok)
+- **Author quality**: Is the user verified? What's their `followers_count` vs `following_count` ratio? Long-tenured accounts (check `created_at`) post more credibly than fresh accounts.
+- **Engagement authenticity**: A post with 100 retweets and 5 replies is suspicious — usually pump-and-dump or coordinated. Healthy ratio is closer to 1 reply per 3-10 retweets.
+- **Spread**: One viral post ≠ a trend. Look for diverse authors saying similar things. If the same wording appears across many accounts, it's likely a coordinated push.
+- **Conversation context**: Use `context_annotations` on returned posts — X auto-tags topics (e.g., "Technology Business → Apple"). Helps you confirm the post is actually about what you think.
 
-### Utility
-- `x_raw_api` — Hit any X API endpoint directly (GET/POST/PUT/DELETE)
-- `x_version` — Show xurl version
-- `x_auth_status` — Check auth status
+### 5. Synthesize, don't dump
 
-## Setup Requirements
+Don't return raw JSON to the user. They asked a question; answer it. Cite specific posts when relevant ("@verifieduser, 50k followers, posted X") but lead with the *answer*. End with a confidence note: "Based on N posts in the last 7d, mostly from accounts with [X characteristics]…" so the user knows the basis.
 
-1. **Install xurl**: `brew install --cask xdevplatform/tap/xurl`
-2. **Register your app**: `xurl auth apps add myapp --client-id YOUR_ID --client-secret YOUR_SECRET`
-3. **Authenticate OAuth1**: `xurl auth oauth1 --consumer-key X --consumer-secret X --access-token X --token-secret X`
-4. **Set bearer token**: `xurl auth app --bearer-token YOUR_BEARER`
-5. **Set default app**: `xurl auth default "Your App Name"`
-6. **Verify**: `xurl whoami` should return your profile
+## Rate limits & cost
 
-## Rate Limits
+X API is pay-per-use as of Feb 2026. Roughly $0.001 per read call, $0.015 per write — but writes won't fire here anyway. Each tool call costs one read. Be deliberate:
 
-X API v2 rate limits apply. Key limits for the free tier:
-- POST /2/tweets: 17 tweets per 24 hours (free), 100/day (basic)
-- GET endpoints: 15-75 requests per 15 minutes
-- Search: 60 requests per 15 minutes
+- Don't fetch the same data twice in one task. Cache results in your own working memory.
+- Default to `max_results: 10` or `count: 10` and only expand if the topic genuinely needs more breadth.
+- If the user's question can be answered by 1-2 tool calls, stop there.
 
-The MCP server does not handle rate limiting internally. If a request fails
-with a 429, wait and retry.
+If a tool returns a 429 rate-limit error, surface it to the user with a clear "rate limited, try again in N minutes" message — don't quietly retry in a loop.
+
+## Common failure modes
+
+- **`x_trends` returns 401/403** — The wrapper's built-in `x_trends` calls a v1.1 endpoint that doesn't accept Bearer auth. Use `x_raw_api({ method: "GET", endpoint: "/2/trends/by/woeid/1" })` instead.
+- **Search returns 0 results** — Check that you included `lang:en` correctly (it should be in the query string, not a separate arg). Also check the date range — search recent only goes back 7 days.
+- **User lookup returns null** — Account may be suspended, deleted, or the username is wrong. Try lowercase.
+- **Raw API path fails** — The wrapper passes the path verbatim to `xurl`. Don't include the host. Start with `/2/...` not `https://api.x.com/2/...`.
+
+## Example end-to-end
+
+User: "What are people saying about the new GPT model release this week?"
+
+Steps:
+1. Recognize this is a sentiment + trend question on a recent event.
+2. Run `x_search({ query: '"GPT-X" lang:en -is:retweet min_faves:25 since:2026-04-21', count: 25 })` (substituting the actual model name).
+3. Optionally `x_raw_api({ method: "GET", endpoint: "/2/trends/by/woeid/1" })` to check if it's in worldwide trends.
+4. Optionally pick 2-3 high-engagement authors and run `x_user` on each to gauge credibility.
+5. Synthesize: lead with the dominant sentiment (e.g., "Cautiously positive — most posts focus on benchmarks; concerns center on cost"), cite 3-5 representative posts with author + metrics, end with confidence note ("Sample of 25 English posts with ≥25 likes from the last 5 days").
